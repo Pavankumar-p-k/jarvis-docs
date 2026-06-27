@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Robot } from "../components/Robot";
+import { ForestBackground } from "../components/ForestBackground";
+import { Confetti } from "../components/Confetti";
+import { useSound } from "../hooks/useSound";
 
 function TypingText({ text, delay = 0, speed = 40 }: { text: string; delay?: number; speed?: number }) {
   const [displayed, setDisplayed] = useState("");
@@ -499,7 +503,17 @@ const bubbleLayouts = [
 
 export default function Home() {
   const [active, setActive] = useState<string | null>(null);
+  const [isNight, setIsNight] = useState(false);
+  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+
+  const [scrolledToBottom, setScrolledToBottom] = useState(false);
+  const [hasRead, setHasRead] = useState(false);
+  const [isCelebrating, setIsCelebrating] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const panelContentRef = useRef<HTMLDivElement>(null);
+  const bottomTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -510,20 +524,106 @@ export default function Home() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  const sound = useSound();
+
+  const [konamiProgress, setKonamiProgress] = useState(0);
+  const [isDancing, setIsDancing] = useState(false);
+  const konamiCode = [
+    "ArrowUp", "ArrowUp",
+    "ArrowDown", "ArrowDown",
+    "ArrowLeft", "ArrowRight",
+    "ArrowLeft", "ArrowRight",
+    "b", "a"
+  ];
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && active) {
-        setActive(null);
+        handleClosePanel();
+        return;
+      }
+
+      if (e.key === konamiCode[konamiProgress]) {
+        const nextProgress = konamiProgress + 1;
+        setKonamiProgress(nextProgress);
+        if (nextProgress === konamiCode.length) {
+          setIsDancing(true);
+          setKonamiProgress(0);
+          sound.playDance();
+          setTimeout(() => setIsDancing(false), 8000);
+        }
+      } else {
+        setKonamiProgress(0);
       }
     };
+
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [konamiProgress, active, sound]);
+
+  // Reset scroll tracking when panel opens
+  useEffect(() => {
+    if (active) {
+      setScrolledToBottom(false);
+      setHasRead(false);
+    }
   }, [active]);
+
+  // Track scroll position inside the glass panel
+  const handlePanelScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    if (isAtBottom && !scrolledToBottom) {
+      setScrolledToBottom(true);
+      bottomTimerRef.current = setTimeout(() => {
+        setHasRead(true);
+      }, 3000);
+    } else if (!isAtBottom && scrolledToBottom) {
+      setScrolledToBottom(false);
+      if (bottomTimerRef.current) {
+        clearTimeout(bottomTimerRef.current);
+        bottomTimerRef.current = null;
+      }
+    }
+  };
+
+  // Celebration sequence
+  const triggerCelebration = () => {
+    setIsCelebrating(true);
+    setShowConfetti(true);
+    sound.playDance();
+  };
+
+  const handleCelebrationDone = () => {
+    setIsCelebrating(false);
+    setShowToast(true);
+    setTimeout(() => {
+      setShowToast(false);
+    }, 2500);
+  };
+
+  const handleBubbleClick = (id: string) => {
+    setActive(id);
+    setIsMobileSheetOpen(false);
+    sound.playClick();
+  };
+
+  const handleClosePanel = () => {
+    if (hasRead) {
+      triggerCelebration();
+    }
+    setActive(null);
+    if (!hasRead) {
+      sound.playClick();
+    }
+  };
 
   const activeDoc = docs.find((d) => d.id === active);
 
   return (
-    <main className="relative min-h-screen w-full flex flex-col justify-between text-white font-sans overflow-hidden bg-[#0a0a0f]">
+    <main className="relative min-h-screen w-full flex flex-col justify-between text-white font-sans overflow-hidden">
+      <ForestBackground isNight={isNight} />
+
       <header className="relative w-full z-30 px-6 py-4 flex items-center justify-between pointer-events-none">
         <div className="flex items-center space-x-2 pointer-events-auto">
           <motion.div
@@ -534,6 +634,56 @@ export default function Home() {
           <span className="font-mono text-sm font-black tracking-widest text-white drop-shadow-[0_2px_8px_rgba(251,146,60,0.5)]">
             JARVIS // COGNITIVE_OS
           </span>
+        </div>
+
+        <div className="flex space-x-2 pointer-events-auto items-center">
+          <div
+            onClick={() => sound.setIsMuted(!sound.isMuted)}
+            onWheel={(e) => {
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 0.05 : -0.05;
+              const newVolume = Math.min(1.0, Math.max(0.0, sound.volume + delta));
+              sound.setVolume(newVolume);
+              if (sound.isMuted && newVolume > 0) {
+                sound.setIsMuted(false);
+              }
+            }}
+            className="h-10 px-4 rounded-xl glass flex items-center justify-center space-x-2 border border-white/10 hover:border-orange-400/40 hover:bg-white/10 transition-all cursor-pointer shadow-[0_4px_12px_rgba(0,0,0,0.2)] text-[10px] font-mono select-none"
+            title="Click to mute/unmute. Scroll wheel over button to adjust volume"
+            aria-label="Volume Control Pill"
+          >
+            <span className="text-sm">
+              {sound.isMuted || sound.volume === 0 ? "❌" : sound.volume < 0.3 ? "🔈" : sound.volume < 0.7 ? "🔉" : "🔊"}
+            </span>
+            <span className="text-white/80 font-bold">
+              {sound.isMuted ? "MUTED" : `${Math.round(sound.volume * 100)}%`}
+            </span>
+          </div>
+
+          <button
+            onClick={() => setIsNight(!isNight)}
+            className="w-10 h-10 rounded-xl glass flex items-center justify-center border border-white/10 hover:border-orange-400/40 hover:bg-white/10 transition-all cursor-pointer shadow-[0_4px_12px_rgba(0,0,0,0.2)]"
+            title={isNight ? "Switch to Morning" : "Switch to Night"}
+            aria-label="Toggle Time of Day"
+          >
+            {isNight ? (
+              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current stroke-2 text-sky-400">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current stroke-2 text-orange-400">
+                <circle cx="12" cy="12" r="5" />
+                <line x1="12" y1="1" x2="12" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="23" />
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                <line x1="1" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="12" x2="23" y2="12" />
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+              </svg>
+            )}
+          </button>
         </div>
       </header>
 
@@ -573,7 +723,7 @@ export default function Home() {
                   >
                     <motion.button
                       layoutId={`bubble-container-${doc.id}`}
-                      onClick={() => setActive(doc.id)}
+                      onClick={() => handleBubbleClick(doc.id)}
                       className="glass px-6 py-4 flex flex-col justify-center text-left hover:border-orange-400/40 hover:shadow-[0_0_24px_rgba(251,146,60,0.2)] hover:bg-white/[0.09] transition-shadow duration-300 w-[200px] h-[72px] cursor-pointer group"
                     >
                       <motion.span
@@ -601,7 +751,7 @@ export default function Home() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                onClick={() => setActive(null)}
+                onClick={handleClosePanel}
               />
 
               <motion.div
@@ -623,7 +773,7 @@ export default function Home() {
                     $ {activeDoc.cmd}
                   </motion.span>
                   <button
-                    onClick={() => setActive(null)}
+                    onClick={handleClosePanel}
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-white/40 hover:text-white/80 hover:bg-white/5 transition-colors cursor-pointer text-xs"
                     aria-label="Close documentation panel"
                   >
@@ -631,7 +781,11 @@ export default function Home() {
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar space-y-6">
+                <div
+                  ref={panelContentRef}
+                  onScroll={handlePanelScroll}
+                  className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar space-y-6"
+                >
                   <h1 className="font-mono text-2xl md:text-3xl font-black text-white leading-tight drop-shadow-[0_2px_8px_rgba(255,255,255,0.1)]">
                     {activeDoc.title}
                   </h1>
@@ -666,12 +820,117 @@ export default function Home() {
                 transition={{ delay: 0.4 }}
                 className="text-xs text-white mt-8 px-4"
               >
-                Tap a CLI command bubble to explore documentation.
+                Tap the robot companion at the bottom-left to display CLI navigation bubbles.
               </motion.p>
             </div>
           )}
         </AnimatePresence>
+
+        <AnimatePresence>
+          {isMobileSheetOpen && !active && (
+            <div className="md:hidden fixed inset-0 z-30 flex items-end justify-center pointer-events-auto">
+              <motion.div
+                className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsMobileSheetOpen(false)}
+              />
+              <motion.div
+                className="glass w-full rounded-t-3xl max-h-[70vh] flex flex-col overflow-hidden relative z-10 border-t border-white/20 p-5 bg-[#0a0a0f]/90"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              >
+                <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-4" />
+                <h3 className="font-mono text-sm text-white/50 uppercase tracking-widest mb-4">Select Command</h3>
+                <div className="overflow-y-auto custom-scrollbar space-y-2 pb-6">
+                  {docs.map((doc, idx) => (
+                    <button
+                      key={doc.id}
+                      onClick={() => handleBubbleClick(doc.id)}
+                      className="w-full glass p-4 text-left border border-white/10 active:border-orange-400/40 flex items-center justify-between cursor-pointer"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-mono text-sm text-orange-400 font-bold">$ {doc.cmd}</span>
+                        <span className="text-[11px] text-white/40 mt-0.5">{doc.desc}</span>
+                      </div>
+                      <span className="text-white/20 text-xs">➔</span>
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
       </div>
+
+      <motion.div
+        className="fixed bottom-0 z-30 pointer-events-none flex items-end justify-center"
+        animate={{
+          left: isMobile ? "10%" : active ? "5%" : "50%",
+          transform: isMobile ? "translateX(0%)" : active ? "translateX(0%)" : "translateX(-50%)",
+          x: 0,
+        }}
+        transition={{
+          type: "spring",
+          stiffness: 70,
+          damping: 14,
+        }}
+      >
+        <div className="relative pb-2 md:pb-6 pointer-events-auto">
+          <Robot
+            panelOpen={!!active}
+            isNight={isNight}
+            isDancing={isDancing}
+            isCelebrating={isCelebrating}
+            onCelebrationDone={handleCelebrationDone}
+            playBeepSound={sound.playBeep}
+            playWalkSound={sound.playWalk}
+            playWaveSound={sound.playWave}
+          />
+
+          {!active && (
+            <motion.button
+              onClick={() => setIsMobileSheetOpen(!isMobileSheetOpen)}
+              className="absolute inset-0 md:hidden cursor-pointer w-full h-full opacity-0 pointer-events-auto"
+              aria-label="Open documentation navigation sheet"
+            />
+          )}
+        </div>
+      </motion.div>
+
+      <Confetti active={showConfetti} onComplete={() => setShowConfetti(false)} />
+
+      <AnimatePresence>
+        {showToast && (
+          <motion.div
+            className="fixed top-1/4 left-1/2 z-50 pointer-events-none"
+            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: -20 }}
+            transition={{ type: "spring", stiffness: 200, damping: 15 }}
+          >
+            <div className="glass px-6 py-3 border border-orange-400/30 bg-white/[0.06] shadow-[0_0_32px_rgba(251,146,60,0.3)]">
+              <span className="font-mono text-sm text-orange-400 font-bold">Nice work! ✓</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <footer className="relative w-full z-10 px-6 py-3 flex items-center justify-between text-[10px] font-mono text-white/30 pointer-events-none">
+        <div>
+          {isDancing ? (
+            <span className="text-orange-400 font-bold animate-pulse uppercase tracking-widest">★ DANCING EASTER EGG ACTIVE ★</span>
+          ) : (
+            <span>HINT: TRY TYPING THE KONAMI CODE ON YOUR KEYBOARD</span>
+          )}
+        </div>
+        <div>
+          <span>JARVIS CORE v0.2.1-BETA</span>
+        </div>
+      </footer>
     </main>
   );
 }
