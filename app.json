@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "ShowAt",
+    "slug": "showat",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/showat-logo.png",
+    "scheme": "showat",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/expo.icon"
+    },
+    "android": {
+      "package": "com.showat.app",
+      "versionCode": 1,
+      "permissions": ["READ_MEDIA_IMAGES"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/showat-logo.png",
+        "backgroundColor": "#000000"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "notification": {
+      "icon": "./assets/images/notification-icon.png",
+      "color": "#9333ea",
+      "androidMode": "default",
+      "androidCollapsedTitle": "ShowAt"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#9333ea",
+          "defaultChannel": "showat_messages"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/images/showat-logo.png",
+          "imageWidth": 128
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

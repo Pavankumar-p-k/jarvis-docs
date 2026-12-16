@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ShowAt — Mobile App
 
-## Getting Started
+Expo / React Native client for **ShowAt**. This repository contains **only the mobile app** (no website code).
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+| Layer | Tech |
+| --- | --- |
+| Framework | Expo SDK 57, React Native 0.86 |
+| Language | TypeScript |
+| Routing | expo-router (file-based, typed routes) |
+| Backend | Supabase (Postgres, Auth, Storage, Realtime, Push) |
+| Validation | Zod |
+| Animation | react-native-reanimated + worklets |
+| Notifications | expo-notifications |
+
+## Features
+
+- **Feed** — posts with images and videos, likes, comments, saving
+- **Messaging** — 1:1 chats, realtime updates, push notifications
+- **Explore** — browse and search **posts** and **tools**
+- **Profile** — view profiles, follow, message, edit name / username / bio
+- **Auth** — sign in, sign up, password reset
+
+## Structure
+
+```
+src/
+  app/            # routes (tabs, chat, post, profile, settings, …)
+  components/     # UI: chat, explore, profile, social, ui
+  hooks/          # useFeed, useExplore, useConversations, …
+  lib/            # supabase client, theme, shared helpers
+  providers/      # AuthProvider
+assets/           # icons, splash, tab icons
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`@/lib/*` and `@/shared/*` both resolve to `src/lib/*` (see `metro.config.js` and `tsconfig.json`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Getting started
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npx expo start
+```
 
-## Learn More
+Then press `a` (Android emulator), `i` (iOS simulator), or scan the QR code with Expo Go.
 
-To learn more about Next.js, take a look at the following resources:
+Other scripts:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run android   # expo run:android
+npm run ios       # expo run:ios
+npm run lint      # expo lint
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Copy `.env.example` to `.env` and fill in the Supabase credentials before running.
 
-## Deploy on Vercel
+## Requirements
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Node 20+
+- Expo Go, or a development build for push notifications and native modules
