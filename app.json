@@ -13,7 +13,12 @@
     "android": {
       "package": "com.showat.app",
       "versionCode": 1,
-      "permissions": ["READ_MEDIA_IMAGES"],
+      "permissions": [
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "READ_MEDIA_AUDIO",
+        "READ_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/showat-logo.png",
         "backgroundColor": "#000000"
@@ -46,7 +51,17 @@
           "image": "./assets/images/showat-logo.png",
           "imageWidth": 128
         }
-      ]
+      ],
+      "expo-saf-scan",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "ShowAt reads your photos, videos and audio so Files can list and preview them on this device."
+        }
+      ],
+      "expo-video",
+      "expo-audio",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

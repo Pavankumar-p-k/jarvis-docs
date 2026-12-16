@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { BlurView } from "expo-blur";
@@ -15,6 +16,19 @@ export function TabHeader() {
   const { unreadCount: unreadChats } = useConversations(user?.id ?? null);
   const { unreadCount: unreadNotifs } = useNotifications(user?.id ?? null);
   const hasUnread = unreadChats + unreadNotifs > 0;
+
+  // Two taps within 400ms on the branding open Files (same hidden gesture
+  // as Google Files' menu entry). A single tap does nothing.
+  const lastTapRef = useRef(0);
+  const handleBrandTap = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 400) {
+      lastTapRef.current = 0;
+      router.push("/files");
+    } else {
+      lastTapRef.current = now;
+    }
+  };
   return (
     <View
       style={[
@@ -34,14 +48,20 @@ export function TabHeader() {
           { backgroundColor: isDark ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.72)" },
         ]}
       />
-      <View style={styles.brand}>
+      {/* Hidden entry: double-tap the ShowAt branding to open Files. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="ShowAt branding. Double tap to open Files."
+        onPress={handleBrandTap}
+        style={styles.brand}
+      >
         <Image
           source={require("../../../assets/images/showat-logo.png")}
           accessibilityLabel="ShowAt logo"
           style={styles.logo}
         />
         <Text style={[styles.name, { color: theme.ink }]}>ShowAt</Text>
-      </View>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Notifications"

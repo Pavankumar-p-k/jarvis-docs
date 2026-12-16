@@ -110,6 +110,7 @@ function RootNav() {
             name="post/[id]"
             options={{ headerTitle: "Post", headerBackTitle: "Back" }}
           />
+          <Stack.Screen name="files" options={{ headerShown: false }} />
           <Stack.Screen
             name="create-post"
             options={{ headerShown: false, presentation: "modal" }}
