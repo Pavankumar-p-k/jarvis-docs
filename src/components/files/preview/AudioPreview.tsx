@@ -1,7 +1,7 @@
 // In-app audio preview using expo-audio: artwork-free player with play/pause,
 // seek bar and elapsed/total time. Local files only.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Icon } from "@/components/ui/Icon";
@@ -14,11 +14,10 @@ export function AudioPreview({ uri, name, theme }: { uri: string; name: string; 
   const [scrub, setScrub] = useState<number | null>(null);
   const barWidth = useRef(1);
 
-  useEffect(() => {
-    return () => {
-      player.pause();
-    };
-  }, [player]);
+  // No manual pause on unmount: useAudioPlayer's own cleanup releases the
+  // native player first, so a pause() here would hit an already-released
+  // shared object and log "Cannot use shared object that was already released".
+  // Releasing the player stops playback anyway.
 
   const duration = status?.duration ?? 0;
   const current = scrub ?? status?.currentTime ?? 0;
