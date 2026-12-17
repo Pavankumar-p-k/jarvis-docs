@@ -45,6 +45,25 @@ const HTML_EXTS = new Set(["html", "htm"]);
 
 type Kind = "image" | "video" | "audio" | "pdf" | "code" | "text" | "doc" | "unsupported";
 
+/**
+ * Router params are URL-decoded when read back, which corrupts Android SAF
+ * URIs: the canonical grant-matching form percent-encodes ':' and '/' inside
+ * the tree/document segments (tree/primary%3ADownload%2FShowAtTest), but the
+ * decoded round-trip yields raw slashes that split into extra path segments
+ * and no longer match the persisted URI grant ("Permission Denial ... requires
+ * ACTION_OPEN_DOCUMENT"). Re-encode those two segments; URIs that arrive
+ * already canonical (or that aren't tree URIs) pass through untouched.
+ */
+function canonicalizeSafUri(raw: string): string {
+  if (!raw.startsWith("content://")) return raw;
+  const m = raw.match(/^content:\/\/([^/]+)\/tree\/([\s\S]*?)\/document\/([\s\S]*)$/);
+  if (!m) return raw;
+  const [, authority, treeId, docId] = m;
+  // Canonical form never leaves the volume separator (':') raw.
+  if (!treeId.includes(":") && !docId.includes(":")) return raw;
+  return `content://${authority}/tree/${encodeURIComponent(treeId)}/document/${encodeURIComponent(docId)}`;
+}
+
 function kindFor(name: string, mime: string, section: SectionKey): Kind {
   const ext = extensionOf(name);
   const lowerMime = mime.toLowerCase();
@@ -69,7 +88,7 @@ export default function PreviewScreen() {
   const { theme } = useAuth();
   const params = useLocalSearchParams<Params>();
 
-  const uri = String(params.uri ?? "");
+  const uri = canonicalizeSafUri(String(params.uri ?? ""));
   const name = String(params.name ?? "File");
   const mime = String(params.mime ?? "");
   const section = (String(params.section ?? "other") as SectionKey) ?? "other";

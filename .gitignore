@@ -52,3 +52,6 @@ metro-err.log
 shot_*.png
 screenshot_*.png
 metro-out.log
+
+# generated on-device preview test files
+scripts/_testfiles/

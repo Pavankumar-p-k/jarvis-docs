@@ -9,7 +9,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
-import { File } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
+// SAF content:// URIs can't be read by expo-file-system's File on this SDK
+// (it can't bind their descriptors); expo-content-uri copies them into app
+// storage via ContentResolver first — nothing leaves the device.
+import ExpoContentUri from "expo-content-uri";
 import { useAuth } from "@/providers/AuthProvider";
 import { spacing } from "@/lib/theme";
 import { UnsupportedPreview } from "./UnsupportedPreview";
@@ -21,6 +25,28 @@ import viewerBundle from "@/assets/office-viewer.json";
 const MAX_PREVIEW_BYTES = 30 * 1024 * 1024;
 
 type Phase = "reading" | "ready" | "failed";
+
+/** Reads a local file to base64, copying content:// URIs into cache first. */
+async function readBase64(uri: string): Promise<string> {
+  if (!uri.startsWith("content://")) {
+    return new File(uri).base64();
+  }
+  const { filePath } = await ExpoContentUri.copyToAppStorage(uri, {
+    subdir: "office-preview",
+  });
+  const tmp = new File(
+    filePath.startsWith("file://") ? filePath : `file://${filePath}`
+  );
+  try {
+    return await tmp.base64();
+  } finally {
+    try {
+      tmp.delete();
+    } catch {
+      // Best-effort cleanup of the temp copy.
+    }
+  }
+}
 
 function buildHtml(payload: {
   b64: string;
@@ -84,7 +110,7 @@ export function OfficePreview({
         if (size > MAX_PREVIEW_BYTES) {
           throw new Error("TOO_LARGE");
         }
-        const data = await new File(uri).base64();
+        const data = await readBase64(uri);
         if (cancelled) return;
         setB64(data);
         setPhase("ready");
@@ -92,14 +118,14 @@ export function OfficePreview({
         if (cancelled) return;
         setReason(err instanceof Error && err.message === "TOO_LARGE"
           ? "This file is too large to render in-app."
-          : "The file could not be read on this device.");
+          : `read error: ${err instanceof Error ? err.message : String(err)}`);
         setPhase("failed");
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [uri, size]);
+  }, [uri, size, name]);
 
   const html = useMemo(
     () =>
