@@ -12,6 +12,7 @@ import { VideoPreview } from "@/components/files/preview/VideoPreview";
 import { AudioPreview } from "@/components/files/preview/AudioPreview";
 import { PdfPreview } from "@/components/files/preview/PdfPreview";
 import { TextPreview } from "@/components/files/preview/TextPreview";
+import { OfficePreview } from "@/components/files/preview/OfficePreview";
 import { UnsupportedPreview } from "@/components/files/preview/UnsupportedPreview";
 import { extensionOf } from "@/lib/files/sections";
 import type { SectionKey } from "@/lib/files/types";
@@ -36,10 +37,13 @@ const CODE_EXTS = new Set([
 /** Formats rendered as plain text. */
 const TEXT_EXTS = new Set(["txt", "md", "markdown", "log", "csv", "tsv", "rtf", "env"]);
 
+/** Formats rendered by the bundled anyview viewer (fully offline). */
+const DOC_EXTS = new Set(["docx", "xlsx", "pptx", "csv", "md", "markdown"]);
+
 /** Formats the WebView can display as a document. */
 const HTML_EXTS = new Set(["html", "htm"]);
 
-type Kind = "image" | "video" | "audio" | "pdf" | "code" | "text" | "unsupported";
+type Kind = "image" | "video" | "audio" | "pdf" | "code" | "text" | "doc" | "unsupported";
 
 function kindFor(name: string, mime: string, section: SectionKey): Kind {
   const ext = extensionOf(name);
@@ -50,12 +54,14 @@ function kindFor(name: string, mime: string, section: SectionKey): Kind {
   if (section === "audio") return "audio";
 
   if (lowerMime === "application/pdf" || ext === "pdf") return "pdf";
+  // Before CODE/TEXT sets: .md and .csv render as documents, not raw text.
+  if (DOC_EXTS.has(ext)) return "doc";
   if (CODE_EXTS.has(ext)) return "code";
   if (TEXT_EXTS.has(ext)) return "text";
   if (HTML_EXTS.has(ext)) return "code"; // highlighted as markup
   if (lowerMime.startsWith("text/")) return "text";
 
-  // Office and everything else wait for their renderer.
+  // Legacy Office (.doc/.ppt/.xls) and everything else wait for their renderer.
   return "unsupported";
 }
 
@@ -89,6 +95,14 @@ export default function PreviewScreen() {
         <AudioPreview uri={uri} name={name} theme={theme} />
       ) : kind === "pdf" ? (
         <PdfPreview uri={uri} theme={theme} />
+      ) : kind === "doc" ? (
+        <OfficePreview
+          uri={uri}
+          name={name}
+          mime={mime || null}
+          size={Number(params.size ?? 0) || 0}
+          section={section}
+        />
       ) : kind === "code" || kind === "text" ? (
         <TextPreview uri={uri} name={name} isCode={kind === "code"} />
       ) : (

@@ -54,15 +54,26 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
-    "typescript": "~6.0.3"
+    "anyview": "^0.4.3",
+    "dompurify": "^3.5.1",
+    "esbuild": "^0.28.2",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1",
+    "papaparse": "^5.7.2",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "typescript": "~6.0.3",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
+    "build:office-viewer": "node scripts/build-office-viewer.mjs",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "typecheck": "tsc --noEmit"
   },
   "private": true
 }

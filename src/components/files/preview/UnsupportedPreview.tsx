@@ -20,12 +20,15 @@ export function UnsupportedPreview({
   uri,
   mime,
   theme,
+  note,
 }: {
   name: string;
   section: SectionKey;
   uri: string;
   mime: string | null;
   theme: any;
+  /** Optional specific explanation (e.g. "file too large to render in-app"). */
+  note?: string;
 }) {
   const share = async () => {
     try {
@@ -50,7 +53,7 @@ export function UnsupportedPreview({
       </Text>
 
       <Text style={[styles.body, { color: theme.muted }]}>
-        {PREVIEWABLE_NOTE[section] ??
+        {note ?? PREVIEWABLE_NOTE[section] ??
           "This format needs a renderer we haven't shipped yet. The file stays on your device — send it to another app to view it."}
       </Text>
 
