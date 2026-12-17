@@ -86,7 +86,9 @@ export async function ensureAndroidChannel() {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: "Messages",
       importance: Notifications.AndroidImportance.HIGH,
-      sound: "default",
+      // No `sound` key: expo-notifications resolves it as a raw resource named
+      // "default" (which never exists) and logs a console error. An Android
+      // channel with no explicit sound already plays the system default.
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#9333ea",
       // PRIVATE = follow the user's own lock-screen visibility setting.

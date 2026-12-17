@@ -94,7 +94,9 @@ function isLight(theme: any): boolean {
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: "center", flex: 1, justifyContent: "center" },
-  imageWrap: { alignItems: "center", justifyContent: "center", maxHeight: "100%", maxWidth: "100%" },
-  image: { height: "100%", maxHeight: 640, maxWidth: "100%", width: "100%" },
+  container: { flex: 1 },
+  // Both layers fill the screen so percentage heights resolve — an auto-height
+  // parent would collapse the image to 0x0.
+  imageWrap: { alignItems: "center", flex: 1, justifyContent: "center" },
+  image: { height: "100%", width: "100%" },
 });

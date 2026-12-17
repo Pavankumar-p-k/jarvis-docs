@@ -97,8 +97,11 @@ export const FileTile = memo(function FileTile({
 const styles = StyleSheet.create({
   tile: {
     borderRadius: radius.md,
-    flexGrow: 1,
+    // Fixed 3-up basis; no grow, so a lone tile in the last row doesn't
+    // stretch across the whole grid.
     flexBasis: "31%",
+    flexGrow: 0,
+    flexShrink: 1,
     marginBottom: spacing.md,
     overflow: "hidden",
     padding: spacing.sm,
